@@ -76,6 +76,7 @@ with sync_playwright() as playwright:
     expect(toggle).to_have_attribute("aria-expanded", "false")
 
     page.keyboard.press("Enter")
+    expect(page.get_by_role("link", name="DataLens", exact=True)).to_be_focused()
     page.keyboard.press("Tab")
     page.keyboard.press("Tab")
     expect(page.get_by_role("link", name="Dados", exact=True)).to_be_focused()
@@ -88,7 +89,7 @@ with sync_playwright() as playwright:
     table.focus()
     page.keyboard.press("ArrowRight")
     expect(table).to_be_focused()
-    page.wait_for_function("document.activeElement.scrollLeft > 0")
+    expect(table).not_to_have_js_property("scrollLeft", 0)
 
     browser.close()
     print("Keyboard navigation and ten Chromium axe checks passed")
