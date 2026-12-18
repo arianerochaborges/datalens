@@ -1,0 +1,55 @@
+name: DataLens checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: datalens
+          POSTGRES_DB: datalens_test
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U datalens -d datalens_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATALENS_TEST_DATABASE_URL: postgresql+psycopg://datalens:ci-only@127.0.0.1:5432/datalens_test
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: make install
+      - run: make check
+      - run: make proxy-smoke
+      - run: .venv/bin/playwright install --with-deps chromium
+      - run: |
+          .venv/bin/uvicorn backend.main:app --port 4221 --no-proxy-headers --no-access-log &
+          curl --retry 10 --retry-connrefused --fail http://127.0.0.1:4221/api/v1/ready
+          BASE_URL=http://127.0.0.1:4221 make accessibility
+      - run: |
+          make serve &
+          curl --retry 10 --retry-connrefused --fail http://127.0.0.1:4200/api/v1/ready
+          make e2e
+      - run: |
+          export DATALENS_DATABASE_URL="$DATALENS_TEST_DATABASE_URL"
+          export DATALENS_ORIGIN=http://127.0.0.1:4211
+          make migrate
+          .venv/bin/uvicorn backend.main:app --port 4211 --no-proxy-headers --no-access-log &
+          curl --retry 10 --retry-connrefused --fail http://127.0.0.1:4211/api/v1/ready
+          make auth-e2e
+      - run: cd frontend && npm audit --omit=dev
+      - run: pipx run pip-audit -r backend/requirements.txt
+      - run: docker compose config --quiet
+      - run: docker build -t datalens-ci .
+      - run: make docker-smoke IMAGE=datalens-ci
