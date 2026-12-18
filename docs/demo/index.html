@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore uma auditoria de dados sintéticos e simule a remoção de duplicatas no DataLens.">
+  <title>DataLens | Demonstração interativa</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <header class="top">
+    <div class="frame top-inner">
+      <a class="brand" href="./" aria-label="DataLens, início da demonstração"><span class="brand-mark" aria-hidden="true"></span> DataLens</a>
+      <a class="repo-link" href="https://github.com/arianerochaborges/datalens">Ver código no GitHub</a>
+    </div>
+  </header>
+  <main class="frame" id="conteudo">
+    <section class="hero" aria-labelledby="title">
+      <span class="tag">Demonstração interativa</span>
+      <h1 id="title">Auditoria de qualidade dos dados</h1>
+      <p>Explore pedidos sintéticos, investigue os problemas encontrados e compare o resultado de uma limpeza.</p>
+      <p class="scope">Amostra de vendas · Sem cadastro · Funciona com os dados de exemplo</p>
+    </section>
+
+    <p id="loading" role="status">Carregando a amostra…</p>
+    <p id="load-error" role="alert" hidden>Não foi possível carregar a amostra. <a href="./">Recarregar a página</a></p>
+
+    <div id="demo" hidden>
+      <section class="metrics" aria-label="Indicadores da auditoria">
+        <article class="metric"><span>Nota de qualidade</span><strong id="score">–</strong><small>Média dos critérios da auditoria</small></article>
+        <article class="metric"><span>Registros</span><strong id="rows">–</strong><small id="columns"></small></article>
+        <article class="metric"><span>Valores ausentes</span><strong id="missing">–</strong><small>Células sem valor</small></article>
+        <article class="metric"><span>Duplicatas exatas</span><strong id="duplicates">–</strong><small>Repetições além da primeira ocorrência</small></article>
+      </section>
+
+      <div class="panels">
+        <section class="panel" aria-labelledby="audit-title">
+          <h2 id="audit-title">Registros por problema</h2>
+          <p>Selecione uma categoria para ver os registros afetados na tabela.</p>
+          <div id="issues" class="issues" role="group" aria-label="Filtrar por problema"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="clean-title">
+          <h2 id="clean-title">Simular limpeza</h2>
+          <p>Veja o efeito de remover repetições exatas, preservando a primeira ocorrência de cada linha repetida.</p>
+          <button id="simulate" class="primary" type="button">Simular remoção de duplicatas</button>
+          <div id="comparison" hidden>
+            <dl class="comparison">
+              <div><dt>Registros</dt><dd id="compare-rows"></dd></div>
+              <div><dt>Nota de qualidade</dt><dd id="compare-score"></dd></div>
+            </dl>
+            <div class="actions">
+              <button id="apply" class="primary" type="button">Aplicar limpeza</button>
+              <button id="cancel" class="secondary" type="button">Cancelar</button>
+            </div>
+          </div>
+          <button id="undo" class="secondary" type="button" hidden>Desfazer limpeza</button>
+          <p id="activity" class="activity" role="status"></p>
+        </section>
+      </div>
+
+      <section class="panel records" aria-labelledby="records-title">
+        <div class="records-head">
+          <div><h2 id="records-title">Registros da amostra</h2><p id="record-count" aria-live="polite"></p></div>
+          <div class="search"><label for="query">Buscar registros</label><input id="query" type="search" placeholder="Pedido, cidade, categoria…"></div>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de registros com rolagem horizontal">
+          <table><thead id="head"></thead><tbody id="table"></tbody></table>
+        </div>
+        <div class="paging">
+          <button id="prev" class="secondary" type="button">Anterior</button>
+          <span id="page" aria-live="polite"></span>
+          <button id="next" class="secondary" type="button">Próxima</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="frame footer">
+    <p>DataLens · Projeto de Ariane Rocha</p>
+    <a href="https://github.com/arianerochaborges/datalens/blob/main/docs/methodology.md">Metodologia da auditoria</a>
+  </footer>
+</body>
+</html>
