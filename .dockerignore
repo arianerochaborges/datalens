@@ -1,0 +1,9 @@
+*
+!backend/
+!frontend/
+!sample-data/vendas.csv
+**/node_modules
+**/.angular
+**/dist
+**/__pycache__
+**/.env
