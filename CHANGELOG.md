@@ -1,0 +1,21 @@
+# Unreleased
+
+- Added a local Angular and FastAPI workflow from tabular import to audit, reversible cleanup, report and export.
+- Added synthetic sales data, Portuguese and English interface, two themes, per-column statistics and univariate anomaly comparison.
+- Added bounded processing, a container recipe, automated checks and continuity documents.
+- Added versioned numeric exploration, interactive histograms and boxplots, monthly means, paired scatter plots and a Pearson heatmap with observation counts.
+- Added configurable quality rules, ranked local recommendations, statistical imputation, date normalization and report comparisons.
+- Added validated response schemas and explicit checks for conflicting analysis modes.
+- Added reversible column renaming and removal, literal replacement and explicit conversion to numeric, date, boolean or text values.
+- Linked audit rules to original headers and added composite keys with suspension and reactivation during replay.
+- Reduced unnecessary CSV, preview and correlation work. Added browser regression coverage and reproducible performance measurements.
+- Added compact audits, server-side paging, literal column search, off-page transformation examples and full JSON export on demand.
+- Added wide print coverage, a loopback load test and detector regression references.
+- Added optional PostgreSQL accounts with an Alembic migration, Argon2id, session rotation, expiry, revocation and cleanup, profile editing, password change and account deletion.
+- Added isolated PostgreSQL integration tests and a Chromium account lifecycle check.
+- Added per-client and per-account quotas, independent account and analysis admission, and session expiry checks across tabs.
+- Added encrypted PostgreSQL account backup and a local restore drill that verifies corruption handling and session invalidation.
+- Added opt-in private audit summaries with configurable expiry, comparison and deletion.
+- Added an HTTPS proxy smoke test for trusted forwarding, independent client budgets and the global admission limit.
+- Added a readiness endpoint that checks database access and the Alembic revision when accounts are enabled.
+- Added keyboard access to content and data-grid scrolling, predictable focus for route changes and mobile navigation, and a Chromium axe regression check.

@@ -1,0 +1,3 @@
+Leia PROJECT_STATUS.md, ROADMAP.md e as seções relevantes de PROJECT_SPEC.md. Confira código e git status antes de retomar a próxima prioridade. Preserve alterações do usuário.
+Use inglês no código, Angular estrito, Python tipado e monólito modular. Valide entradas e limites no servidor. Nunca registre dados, segredos ou resultados simulados. Preserve originais e confirme transformações. Sem deploy, force push ou ações destrutivas.
+Use testes direcionados durante o trabalho, make check e make e2e nos marcos. Evite releituras e saídas extensas. Atualize status, roadmap e ADRs com decisões, resultados e limitações.
