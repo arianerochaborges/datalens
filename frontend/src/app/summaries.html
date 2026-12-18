@@ -1,0 +1,122 @@
+<article>
+  <h2>
+    {{ t('privateHistory') }}<span class="spacer"></span
+    ><button class="link" [disabled]="busy()" (click)="load()">{{ t('refreshHistory') }}</button>
+  </h2>
+  <p>{{ t('summaryPolicy') }}</p>
+  <div class="actions">
+    <label
+      >{{ t('retention')
+      }}<select #period [disabled]="busy()">
+        @for (d of [1, 7, 30]; track d) {
+          <option [value]="d">{{ d }}</option>
+        }
+      </select></label
+    >
+  </div>
+  <label class="consent"
+    ><input
+      #consent
+      type="checkbox"
+      (change)="consented.set(consent.checked)"
+      [disabled]="busy()"
+    />{{ t('saveConsent') }}</label
+  >
+  <button
+    class="btn primary"
+    [disabled]="busy() || !consented()"
+    (click)="consent.checked = false; consented.set(false); load('save', +period.value)"
+  >
+    {{ t('saveSummary') }}
+  </button>
+  <p role="status">{{ t(busy() ? 'loading' : feedback()) }}</p>
+  @if (selected(left()); as saved) {
+    <div class="choices">
+      <label
+        >{{ t('savedAudit')
+        }}<select
+          [value]="left()"
+          [disabled]="busy()"
+          (change)="left.set($any($event.target).value); right.set(''); confirming = false"
+        >
+          @for (item of items(); track item.id) {
+            <option [value]="item.id" [selected]="item.id === left()">
+              {{ date(item.created_at) }} · {{ item.id.slice(0, 6) }}
+            </option>
+          }
+        </select></label
+      >
+      <label
+        >{{ t('compareWith')
+        }}<select
+          [value]="right()"
+          [disabled]="busy()"
+          (change)="right.set($any($event.target).value)"
+        >
+          <option value="">{{ t('current') }}</option>
+          @for (item of items(); track item.id) {
+            @if (item.id !== left()) {
+              <option [value]="item.id" [selected]="item.id === right()">
+                {{ date(item.created_at) }} · {{ item.id.slice(0, 6) }}
+              </option>
+            }
+          }
+        </select></label
+      >
+    </div>
+    <p>
+      {{ t('expires') }} · {{ date(saved.expires_at) }} · {{ t('quality') }} v{{
+        saved.score_version
+      }}
+    </p>
+    @if (saved.operations.length) {
+      <p>
+        @for (op of saved.operations; track $index) {
+          {{ t(op) }}
+          @if (!$last) {
+            →
+          }
+        }
+      </p>
+    }
+    @let a = measures(saved);
+    @let b = measures(selected(right()));
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t('metricName') }}</th>
+            <th>{{ left().slice(0, 6) }}</th>
+            <th>{{ right().slice(0, 6) || t('current') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (label of labels; track label) {
+            <tr>
+              <td>{{ t(label) }}</td>
+              <td>{{ a[$index] }}</td>
+              <td>{{ b[$index] }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (confirming) {
+      <p>{{ t('removeWarning') }} · {{ left().slice(0, 6) }}</p>
+      <div class="actions confirm">
+        <button class="btn" [disabled]="busy()" (click)="confirming = false">
+          {{ t('cancel') }}
+        </button>
+        <button class="btn danger" [disabled]="busy()" (click)="load('delete')">
+          {{ t('confirmRemoval') }}
+        </button>
+      </div>
+    } @else {
+      <button class="btn danger" [disabled]="busy()" (click)="confirming = true">
+        {{ t('removeSummary') }}
+      </button>
+    }
+  } @else if (!busy()) {
+    <p>{{ t('noSummaries') }}</p>
+  }
+</article>
