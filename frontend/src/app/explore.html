@@ -1,0 +1,179 @@
+@let a = data();
+<article class="summary">
+  <span
+    >{{ t('column') }}<b>{{ a.column }}</b></span
+  >
+  <span
+    >{{ t('used') }}<b>{{ n(a.used) }}</b></span
+  >
+  <span
+    >{{ t('excluded') }}<b>{{ n(a.excluded) }}</b></span
+  >
+  @for (key of ['mean', 'median', 'std']; track key) {
+    <span
+      >{{ t(key) }}<b>{{ n(a.stats[key]) }}</b></span
+    >
+  }
+</article>
+@if (a.used < 20 || a.excluded) {
+  <div role="status">
+    {{ a.used < 20 ? t('smallSample') : '' }} {{ a.excluded ? t('incomplete') : '' }}
+  </div>
+}
+<section class="grid">
+  <article>
+    <h2>
+      {{ t('hist') }} <b class="badge">{{ total(a.bins) }} / {{ a.used }}</b>
+    </h2>
+    <p class="screen">{{ a.central ? t('coreNote') : t('histNote') }}</p>
+    <p class="paper">
+      {{ t(a.central ? 'trimmedRange' : 'wholeRange') }} · {{ n(a.bins[0].low) }} …
+      {{ n(a.bins[a.bins.length - 1].high) }}
+    </p>
+    <dl-plot
+      [data]="a"
+      kind="hist"
+      [en]="en()"
+      [dark]="dark()"
+      (selected)="selected.emit($event)"
+    />
+    <details>
+      <summary>{{ t('intervals') }} · {{ a.bins.length }}</summary>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t('interval') }}</th>
+              <th>{{ t('rows') }}</th>
+              <th>%</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of a.bins; track $index; let last = $last) {
+              <tr>
+                <td>[{{ n(b.low) }} · {{ n(b.high) }}{{ last ? ']' : ')' }}</td>
+                <td>
+                  <button class="link" [disabled]="!b.ids.length" (click)="selected.emit(b.ids)">
+                    {{ n(b.ids.length) }}
+                  </button>
+                </td>
+                <td>{{ n(Math.round((b.ids.length * 10000) / total(a.bins)) / 100) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </article>
+  <article>
+    <h2>Boxplot · {{ a.column }}</h2>
+    <p>{{ t('boxNote') }}</p>
+    <dl-plot class="box" [data]="a" kind="box" [en]="en()" [dark]="dark()" />
+    <div class="pair">
+      {{ t('lowerWhisker') }}<strong>{{ n(a.whiskers[0]) }}</strong>
+    </div>
+    <div class="pair">
+      {{ t('upperWhisker') }}<strong>{{ n(a.whiskers[1]) }}</strong>
+    </div>
+    <button class="link" [disabled]="!a.outliers.length" (click)="selected.emit(a.outliers)">
+      {{ t('outside') }} · {{ a.outliers.length }}
+    </button>
+    <details>
+      <summary>{{ t('stats') }}</summary>
+      @for (item of a.stats | keyvalue; track item.key) {
+        <div class="pair">
+          {{ t(item.key) }}<strong>{{ n(item.value) }}</strong>
+        </div>
+      }
+      <div class="pair">
+        {{ t('mode') }}<strong>{{ n(a.mode) }}</strong>
+      </div>
+    </details>
+  </article>
+</section>
+@if (a.pair; as pair) {
+  <article>
+    <h2>{{ t('scatter') }} · X {{ a.column }} × Y {{ pair.names[1] }}</h2>
+    <p>
+      Pearson r = {{ n(pair.matrix[0][1].r) }} · n = {{ pair.ids.length }} ·
+      {{ t('associationNote') }}
+    </p>
+    @if (pair.ids.length) {
+      <dl-plot
+        [data]="a"
+        kind="scatter"
+        [en]="en()"
+        [dark]="dark()"
+        (selected)="selected.emit($event)"
+      />
+      <button class="link" (click)="selected.emit(pair.ids)">{{ t('inspect') }} →</button>
+    }
+    <h3>{{ t('matrix') }}</h3>
+    <div class="scroll">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th>Pearson</th>
+            @for (c of pair.names; track c) {
+              <th>{{ c }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of pair.matrix; track $index) {
+            <tr>
+              <th>{{ pair.names[$index] }}</th>
+              @for (cell of row; track $index) {
+                <td [style.background]="color(cell.r)">{{ n(cell.r) }}<br />n = {{ cell.n }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </article>
+}
+@if (a.months; as groups) {
+  <article>
+    <h2>
+      {{ t('monthly') }} · {{ a.calendar }} <b class="badge">{{ total(groups) }} / {{ a.used }}</b>
+    </h2>
+    <p class="screen">{{ t('monthNote') }}</p>
+    @if (groups.length) {
+      <dl-plot
+        [data]="a"
+        kind="month"
+        [en]="en()"
+        [dark]="dark()"
+        (selected)="selected.emit($event)"
+      />
+      <details>
+        <summary>{{ t('monthly') }}</summary>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ t('date') }}</th>
+                <th>{{ t('mean') }}</th>
+                <th>{{ t('rows') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (g of groups; track g.month) {
+                <tr>
+                  <td>{{ g.month }}</td>
+                  <td>{{ n(g.mean) }}</td>
+                  <td>
+                    <button class="link" (click)="selected.emit(g.ids)">{{ g.ids.length }}</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    } @else {
+      <p>{{ t('noRows') }}</p>
+    }
+  </article>
+}

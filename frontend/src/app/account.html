@@ -1,0 +1,111 @@
+@if (session().enabled) {
+  <button
+    class="trigger"
+    (click)="open()"
+    [attr.aria-label]="t(session().csrf ? 'account' : 'login')"
+  >
+    <lucide-icon [img]="icon" /><span>{{ session().name || t('login') }}</span>
+  </button>
+  <dialog
+    #dialog
+    aria-labelledby="account-title"
+    (cancel)="busy() && $event.preventDefault()"
+    (close)="form.reset()"
+  >
+    <form #form (submit)="submit($event)">
+      <div class="bar">
+        <h2 id="account-title">{{ t(mode === 'profile' ? 'account' : mode) }}</h2>
+        <button type="button" class="link" [disabled]="busy()" (click)="dialog.close()">
+          {{ t('close') }}
+        </button>
+      </div>
+      @if (session().email) {
+        <strong>{{ session().email }}</strong>
+      }
+      @if (mode === 'register' || mode === 'profile') {
+        <label
+          >{{ t('displayName')
+          }}<input
+            name="name"
+            autocomplete="name"
+            [value]="session().name ?? ''"
+            maxlength="80"
+            required
+        /></label>
+      }
+      @if (mode === 'login' || mode === 'register') {
+        <label
+          >{{ t('email')
+          }}<input type="email" name="email" autocomplete="username" maxlength="254" required
+        /></label>
+      }
+      @if (mode === 'delete') {
+        <p>{{ t('deleteWarning') }}</p>
+      }
+      @if (mode !== 'profile' && mode !== 'logout') {
+        <label
+          >{{ t('passLabel')
+          }}<input
+            name="password"
+            type="password"
+            [attr.autocomplete]="mode === 'register' ? 'new-password' : 'current-password'"
+            minlength="12"
+            maxlength="128"
+            required
+        /></label>
+      }
+      @if (mode === 'password') {
+        <label
+          >{{ t('newPass')
+          }}<input
+            name="replacement"
+            type="password"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="128"
+            required
+        /></label>
+      }
+      @if (mode === 'register' || mode === 'password') {
+        <small>{{ t('passHint') }}</small>
+      }
+      @if (mode !== 'profile') {
+        <p>{{ t('sessionWarning') }}</p>
+      }
+      @if (error()) {
+        <p role="alert">{{ t(error()) }}</p>
+      }
+      <button
+        type="submit"
+        [disabled]="busy()"
+        class="btn"
+        [class.primary]="mode !== 'delete'"
+        [class.danger]="mode === 'delete'"
+      >
+        {{ t(busy() ? 'loading' : mode === 'profile' ? 'saveName' : mode) }}
+      </button>
+      <div class="actions">
+        @if (mode === 'profile') {
+          <button type="button" class="link" [disabled]="busy()" (click)="switchTo('password')">
+            {{ t('password') }}
+          </button>
+          <button type="button" class="link" [disabled]="busy()" (click)="switchTo('logout')">
+            {{ t('logout') }}
+          </button>
+          <button type="button" class="link" [disabled]="busy()" (click)="switchTo('delete')">
+            {{ t('delete') }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="link"
+            [disabled]="busy()"
+            (click)="switchTo(session().csrf ? 'profile' : mode === 'login' ? 'register' : 'login')"
+          >
+            {{ t(session().csrf ? 'cancel' : mode === 'login' ? 'register' : 'login') }}
+          </button>
+        }
+      </div>
+    </form>
+  </dialog>
+}

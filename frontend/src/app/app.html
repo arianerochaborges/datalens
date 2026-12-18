@@ -1,0 +1,994 @@
+<router-outlet />
+<a class="skip-link" href="#main-content" (click)="$event.preventDefault(); focusContent()">
+  {{ t('skipContent') }}
+</a>
+<div class="layout" [class.toggle]="menu">
+  @if (menu) {
+    <button class="shade" aria-hidden="true" tabindex="-1" (click)="closeMobileNav()"></button>
+  }
+  <aside id="site-nav">
+    <a #navStart class="brand" routerLink="/"
+      ><svg width="37" height="38" viewBox="0 0 40 40" aria-hidden="true">
+        <path fill="#b7acff" d="M3 11 20 2l17 9-17 9z" />
+        <path fill="#927bff" d="m3 20 6-3.2 11 5.8 11-5.8 6 3.2-17 9z" />
+        <path fill="#7254ff" d="m3 29 6-3.2 11 5.8 11-5.8 6 3.2-17 9z" /></svg
+      >DataLens</a
+    >
+    <nav [attr.aria-label]="t('mainNavigation')">
+      @for (item of nav; track item.id; let i = $index) {
+        @if (i === 0 || i === 7) {
+          <small>{{ t(i ? 'tools' : 'workspace') }}</small>
+        }
+        <a
+          [routerLink]="item.id === 'home' ? '/' : '/' + item.id"
+          [class.active]="page === item.id"
+          [attr.aria-current]="page === item.id ? 'page' : null"
+          ><lucide-icon [img]="item.icon" />{{ t(item.id) }}</a
+        >
+      }
+    </nav>
+    @if (mobile && menu) {
+      <button class="drawer-close" type="button" (click)="closeMobileNav()">
+        <lucide-icon [img]="icons.X" />{{ t('closeNavigation') }}
+      </button>
+    }
+    <div class="wave" aria-hidden="true"></div>
+    <div class="foot">
+      <dl-account #account [en]="en" />
+      <button (click)="open('help')"><lucide-icon [img]="icons.BookOpen" />{{ t('guide') }}</button>
+      <button (click)="open('upload')">
+        <lucide-icon [img]="icons.Database" />{{ t('reset') }}
+      </button>
+    </div>
+  </aside>
+  <div class="body" [attr.inert]="mobile && menu ? '' : null">
+    <header>
+      <button
+        #navToggle
+        type="button"
+        aria-label="Menu"
+        aria-controls="site-nav"
+        [attr.aria-expanded]="mobile ? menu : !menu"
+        (click)="toggleNavigation()"
+      >
+        <lucide-icon [img]="icons.PanelLeft" />
+      </button>
+      <span class="line"></span><span class="crumb">{{ t('workspace') }}</span
+      ><lucide-icon class="crumb" [size]="15" [img]="icons.ChevronRight" /><strong>{{
+        t(page)
+      }}</strong>
+      <span class="spacer"></span>
+      <button [title]="t('lang')" (click)="en = !en; preferences()">
+        <lucide-icon [img]="icons.Globe" />{{ en ? 'EN' : 'PT-BR' }}
+      </button>
+      <span class="line"></span>
+      <button [attr.aria-label]="t('theme')" (click)="dark = !dark; preferences()">
+        <lucide-icon [img]="dark ? icons.Sun : icons.Moon" />
+      </button>
+      <button [attr.aria-label]="t('help')" (click)="open('help')">
+        <lucide-icon [img]="icons.CircleHelp" />
+      </button>
+    </header>
+    <main id="main-content">
+      <div class="heading">
+        <div>
+          <h1 #pageHeading tabindex="-1">{{ t(page) }}</h1>
+          @if (source; as f) {
+            <div class="filename">
+              <lucide-icon [img]="icons.FileSpreadsheet" [size]="16" /><span
+                >{{ f.name }} {{ f.sheet }}</span
+              >
+              @if (f.demo) {
+                <b class="badge">{{ t('demo') }}</b>
+              }
+              @if (log.length) {
+                <b class="badge">v{{ log.length + 1 }}</b>
+              }
+            </div>
+          }
+        </div>
+        <div class="actions">
+          <button class="btn" [disabled]="!result || loading" (click)="open('export')">
+            <lucide-icon [img]="icons.Download" />{{ t('export') }}
+          </button>
+          <button class="btn primary" [disabled]="loading" (click)="open('upload')">
+            <lucide-icon [img]="icons.Upload" />{{ t('upload') }}
+          </button>
+        </div>
+      </div>
+      @if (!panel) {
+        <ng-container *ngTemplateOutlet="feedback" />
+      }
+      @if (!result && !loading) {
+        <button class="btn" (click)="demo()">{{ t('loadDemo') }}</button>
+      }
+      @if (result; as r) {
+        @if (page === 'home' || page === 'report') {
+          @if (page === 'report') {
+            <div class="bar">
+              <strong>DataLens · {{ date(generated) }} · v{{ log.length + 1 }}</strong
+              ><button class="btn" (click)="print()">
+                <lucide-icon [img]="icons.Printer" />{{ t('print') }}
+              </button>
+            </div>
+          }
+          <section class="metrics">
+            @for (val of counts(r); track $index; let i = $index) {
+              <article>
+                <span class="tile"><lucide-icon [img]="metricIcons[i]" [size]="22" /></span>
+                <div>
+                  <span>{{ t(metrics[i]) }}</span><strong>{{ n(val) }}</strong>
+                </div>
+              </article>
+            }
+          </section>
+          <section class="graphs">
+            <article class="quality">
+              <h2>
+                {{ t('quality') }}
+                <button [attr.aria-label]="t('method')" (click)="open('method')">
+                  <lucide-icon [size]="16" [img]="icons.Info" />
+                </button>
+              </h2>
+              <div class="qualityBody">
+                <div class="ring">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="grad">
+                        <stop stop-color="#6246ea" />
+                        <stop offset="1" stop-color="#9883ff" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="60" cy="60" r="53" stroke="var(--track)" />
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="53"
+                      stroke="url(#grad)"
+                      pathLength="100"
+                      [attr.stroke-dasharray]="r.score + ' 100'"
+                      transform="rotate(-90 60 60)"
+                    />
+                  </svg>
+                  <strong>{{ n(r.score) }}</strong><span>/ 100</span>
+                  <b class="badge" [class.warn]="r.score < 75">{{
+                    t(r.score >= 90 ? 'good' : r.score >= 75 ? 'ok' : 'poor')
+                  }}</b>
+                </div>
+                <div class="dims">
+                  @for (d of r.dimensions; track $index) {
+                    <div>
+                      {{ t(dims[$index]) }}<strong>{{ n(d) }}{{ d === null ? '' : '%' }}</strong>
+                    </div>
+                    <div class="track"><div [style.width.%]="d ?? 0"></div></div>
+                  }
+                </div>
+              </div>
+            </article>
+            <article
+              class="chart"
+              [class.screen]="r.columns.length > chartCols.length || chartPage > 0"
+            >
+              <h2>
+                {{ t('problems') }} <span class="spacer"></span>
+                @if (r.columns.length > chartCols.length) {
+                  <button
+                    [disabled]="!chartPage"
+                    [attr.aria-label]="t('prev')"
+                    (click)="chart(Math.max(0, chartPage - chartSize))"
+                  >
+                    ‹</button
+                  ><button
+                    [disabled]="chartPage + chartCols.length >= r.columns.length"
+                    [attr.aria-label]="t('next')"
+                    (click)="chart(chartPage + chartCols.length)"
+                  >
+                    ›
+                  </button>
+                }
+                <a routerLink="/audit"
+                  >{{ t('auditLink') }}<lucide-icon [img]="icons.ArrowRight" [size]="15"
+                /></a>
+              </h2>
+              <div class="legend">
+                @for (k of kinds; track k) {
+                  <span>{{ t(k) }}</span>
+                }
+              </div>
+              <dl-chart [columns]="chartCols" [dark]="dark" [labels]="labels" />
+            </article>
+          </section>
+        }
+        @if (page === 'home' || page === 'data') {
+          <article class="table">
+            <div class="bar">
+              <h2>{{ t('preview') }}</h2>
+              <div class="actions">
+                @if (page === 'data') {
+                  <select class="scope" [formControl]="scope" [attr.aria-label]="t('searchColumn')">
+                    <option value="">{{ t('allCols') }}</option>
+                    @for (h of r.headers; track h) {
+                      <option [value]="h">{{ h }}</option>
+                    }
+                  </select>
+                }
+                <label class="search"
+                  ><lucide-icon [img]="icons.Search" [size]="16" /><input
+                    [placeholder]="t('search')"
+                    [attr.aria-label]="t('search')"
+                    [formControl]="search"
+                    type="search"
+                    maxlength="160"
+                /></label>
+                @if (page === 'home') {
+                  <a routerLink="/data"
+                    >{{ t('all') }}<lucide-icon [img]="icons.ArrowRight" [size]="16"
+                  /></a>
+                }
+              </div>
+            </div>
+            @if (filter) {
+              <button class="btn" (click)="clear()">{{ filterName }} · {{ t('clear') }} ×</button>
+            }
+            @if (table; as data) {
+              <ng-container
+                *ngTemplateOutlet="grid; context: { data: data, indices: indexes(data) }"
+              />
+              <div class="bar">
+                <span role="status"
+                  >{{ data.total ? data.offset + 1 : 0 }} – {{ data.offset + data.ids.length }}
+                  {{ t('of') }} {{ n(data.total) }}</span
+                >
+                <div class="actions">
+                  @if (page === 'data') {
+                    <select [formControl]="size" [attr.aria-label]="t('perPage')">
+                      @for (count of [10, 25, 50, 100]; track count) {
+                        <option [ngValue]="count">{{ count }}</option>
+                      }
+                    </select>
+                  }
+                  <button
+                    [attr.aria-label]="t('prev')"
+                    [disabled]="!data.offset"
+                    (click)="updateRows(data.offset - data.limit)"
+                  >
+                    <lucide-icon [img]="icons.ChevronLeft" />
+                  </button>
+                  <button
+                    [attr.aria-label]="t('next')"
+                    [disabled]="data.offset + data.limit >= data.total"
+                    (click)="updateRows(data.offset + data.limit)"
+                  >
+                    <lucide-icon [img]="icons.ChevronRight" />
+                  </button>
+                </div>
+              </div>
+            } @else if (pageError) {
+              <p role="alert">
+                {{ t(pageError) }}
+                <button class="btn" (click)="updateRows(offset)">{{ t('retry') }}</button>
+              </p>
+            } @else {
+              <p role="status">{{ t('loading') }}</p>
+            }
+          </article>
+        }
+        @if (page === 'anomalies') {
+          <article>
+            <h2>{{ t('anomalies') }}</h2>
+            <p>{{ t('methods') }}</p>
+            @if (numeric.length) {
+              <form class="fields" (submit)="$event.preventDefault(); detect()">
+                <label
+                  >{{ t('column')
+                  }}<select [formControl]="variable">
+                    @for (name of numeric; track name) {
+                      <option [value]="name">{{ name }}</option>
+                    }
+                  </select></label
+                >
+                <label
+                  >IQR ×<input
+                    required
+                    type="number"
+                    min="0.5"
+                    max="5"
+                    step="0.1"
+                    [formControl]="factor"
+                /></label>
+                <label
+                  >|Z| &gt;<input
+                    required
+                    type="number"
+                    min="1"
+                    max="6"
+                    step="0.1"
+                    [formControl]="z"
+                /></label>
+                <label
+                  >{{ t('expected')
+                  }}<input
+                    required
+                    type="number"
+                    min="0.1"
+                    max="20"
+                    step="0.1"
+                    [formControl]="contamination"
+                /></label>
+                <button class="btn primary" [disabled]="loading">{{ t('detect') }}</button>
+              </form>
+            } @else {
+              <p>{{ t('sample') }}</p>
+            }
+          </article>
+          @if (detection; as d) {
+            <article class="table">
+              <div class="bar">
+                <h2>{{ d.column }} · {{ d.found.length }} / {{ d.used }}</h2>
+                <button class="btn" (click)="inspectDetection(d)">{{ t('inspect') }}</button>
+              </div>
+              <div class="bar">
+                IQR × {{ n(d.factor) }} ·
+                {{ d.bounds ? n(d.bounds[0]) + ' … ' + n(d.bounds[1]) : '—' }} · |Z| &gt;
+                {{ n(d.z) }} · Isolation Forest {{ n(d.contamination * 100) }}% ·
+                {{ t('excluded') }} {{ d.excluded }}
+              </div>
+              <div class="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>{{ d.column }}</th>
+                      <th>IQR</th>
+                      <th>Z-score</th>
+                      <th>Isolation Forest</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of d.found; track row.id) {
+                      <tr>
+                        <td>{{ row.id + 1 }}</td>
+                        <td>{{ n(row.value) }}</td>
+                        <td>{{ row.flags[0] ? '⚠' : '—' }}</td>
+                        <td>{{ row.flags[1] ? '⚠' : '' }} {{ n(row.z) }}</td>
+                        <td>{{ row.flags[2] ? '⚠' : '' }} {{ n(row.score) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <div class="bar">{{ t('caution') }}</div>
+            </article>
+          }
+        }
+        @if (page === 'explore') {
+          <article>
+            @if (numeric.length) {
+              <form class="fields filters" (submit)="$event.preventDefault(); explore()">
+                <label
+                  >{{ t('column')
+                  }}<select [formControl]="measure" (change)="other.reset()">
+                    @for (col of numeric; track col) {
+                      <option [value]="col">{{ col }}</option>
+                    }
+                  </select></label
+                >
+                <label
+                  >{{ t('intervals')
+                  }}<input type="number" required min="2" max="50" step="1" [formControl]="bins"
+                /></label>
+                @if (numeric.length > 1) {
+                  <label
+                    >{{ t('other')
+                    }}<select [formControl]="other">
+                      <option value="">{{ t('off') }}</option>
+                      @for (col of numeric; track col) {
+                        @if (col !== measure.value) {
+                          <option [value]="col">{{ col }}</option>
+                        }
+                      }
+                    </select></label
+                  >
+                }
+                @if (dates.length) {
+                  <label
+                    >{{ t('date')
+                    }}<select [formControl]="calendar">
+                      <option value="">{{ t('off') }}</option>
+                      @for (col of dates; track col) {
+                        <option [value]="col">{{ col }}</option>
+                      }
+                    </select></label
+                  >
+                }
+                <label class="checkbox"
+                  ><input type="checkbox" [formControl]="central" />{{ t('central') }}</label
+                >
+                <button class="btn primary" [disabled]="loading">{{ t('update') }}</button>
+              </form>
+            } @else {
+              <p>{{ t('noNumbers') }}</p>
+              <a routerLink="/profile">{{ t('profile') }} →</a>
+            }
+          </article>
+        }
+        @if ((page === 'explore' || page === 'report') && analysis; as a) {
+          <dl-exploration
+            [data]="a"
+            [en]="en"
+            [dark]="dark"
+            (selected)="inspect($event, a.column + ' · ' + t('explore'))"
+          />
+        }
+        @if (page === 'audit' || (page === 'report' && r.findings.length)) {
+          <article>
+            <h2>{{ t('rules') }}</h2>
+            <p>{{ t('ruleNote') }}</p>
+            @if (page === 'audit') {
+              <form class="fields filters" (submit)="$event.preventDefault(); addRule()">
+                <label
+                  >{{ t('column')
+                  }}<select [formControl]="ruleColumn">
+                    @for (col of r.headers; track col) {
+                      <option [value]="col">{{ col }}</option>
+                    }
+                  </select></label
+                >
+                <label
+                  >{{ t('type')
+                  }}<select [formControl]="ruleKind">
+                    @for (k of ['range', 'allowed', 'key']; track k) {
+                      <option [value]="k">{{ t(k) }}</option>
+                    }
+                  </select></label
+                >
+                @if (ruleKind.value === 'key' && r.headers.length > 1) {
+                  <fieldset class="keyFields">
+                    <legend>{{ t('addedFields') }}</legend>
+                    <small>{{ t('keyHint') }}</small>
+                    <div>
+                      @for (col of r.headers; track col) {
+                        @if (col !== ruleColumn.value) {
+                          <label class="checkbox"
+                            ><input
+                              type="checkbox"
+                              [checked]="additional.includes(col)"
+                              [disabled]="additional.length >= 4 && !additional.includes(col)"
+                              (change)="toggleKey(col)"
+                            />{{ col }}</label
+                          >
+                        }
+                      }
+                    </div>
+                  </fieldset>
+                }
+                @if (ruleKind.value === 'range') {
+                  <label
+                    >{{ t('min') }}<input type="number" required step="any" [formControl]="minimum"
+                  /></label>
+                  <label
+                    >{{ t('max') }}<input type="number" required step="any" [formControl]="maximum"
+                  /></label>
+                } @else if (ruleKind.value === 'allowed') {
+                  <label
+                    >{{ t('listNote') }}<input required maxlength="6049" [formControl]="allowed"
+                  /></label>
+                }
+                <button class="btn primary" [disabled]="loading || r.findings.length >= 12">
+                  {{ t('add') }} · {{ r.findings.length }}/12
+                </button>
+              </form>
+            }
+            @for (f of r.findings; track $index) {
+              <div class="bar finding">
+                <strong>{{ describe(f) }}</strong>
+                @if (!f.active) {
+                  <b class="badge warn">{{ t('suspended') }}</b>
+                } @else {
+                  <button
+                    class="link"
+                    [disabled]="!f.ids.length"
+                    (click)="inspect(f.ids, describe(f))"
+                  >
+                    {{ t('violations') }} · {{ f.ids.length }} / {{ f.checked }}
+                  </button>
+                }
+                @if (page === 'audit') {
+                  <button class="btn" [disabled]="loading" (click)="removeRule($index)">
+                    {{ t('remove') }}
+                  </button>
+                }
+              </div>
+            }
+          </article>
+        }
+        @if (page === 'profile') {
+          <section class="profiles">
+            @for (c of r.columns; track c.name) {
+              <article>
+                <h2>
+                  {{ c.name }} <b class="badge">{{ t(c.kind) }}</b>
+                  @if (c.explicit) {
+                    <b class="badge">{{ t('explicit') }}</b>
+                  }
+                </h2>
+                <p>
+                  {{ t('rows') }} · {{ n(c.count) }} / {{ n(r.total) }} &nbsp; {{ t('distinct') }} ·
+                  {{ n(c.unique) }}
+                </p>
+                @for (stat of c.stats | keyvalue; track stat.key) {
+                  <div class="pair">
+                    {{ t(stat.key) }}<strong>{{ n(stat.value) }}</strong>
+                  </div>
+                }
+                <h3>{{ t('frequent') }}</h3>
+                @for (pair of c.top; track pair[0]) {
+                  <div class="pair">
+                    <span>{{ pair[0] }}</span><strong>{{ n(pair[1]) }}</strong>
+                  </div>
+                }
+              </article>
+            }
+          </section>
+        }
+        @if (page === 'audit' || page === 'report') {
+          @if (insights.length) {
+            <article>
+              <h2>{{ t('insights') }}</h2>
+              <p>{{ t('localRules') }}</p>
+              @for (item of insights; track $index) {
+                <div class="recommendation">
+                  <span class="badge">P{{ item.priority }}</span>
+                  <div>
+                    <strong
+                      >{{ item.column }} {{ t(item.kind) }} · {{ n(item.ids.length) }} /
+                      {{ n(item.checked) }}</strong
+                    ><br />{{ t(item.advice) }}
+                  </div>
+                  <button
+                    class="link"
+                    (click)="inspect(item.ids, item.column + ' · ' + t(item.kind))"
+                  >
+                    {{ t('inspect') }} →
+                  </button>
+                </div>
+              }
+            </article>
+          }
+          <article class="table">
+            <div class="bar">
+              <h2>{{ t('audit') }}</h2>
+              <a routerLink="/clean">{{ t('clean') }} →</a>
+            </div>
+            <div class="scroll">
+              <table class="audit">
+                <thead>
+                  <tr>
+                    <th>{{ t('column') }}</th>
+                    <th>{{ t('type') }}</th>
+                    @for (k of kinds; track k) {
+                      <th>{{ t(k) }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of r.columns; track c.name) {
+                    <tr>
+                      <td>
+                        {{ c.name }}
+                        @if (c.unique === 1) {
+                          <b class="badge warn">{{ t('constant') }}</b>
+                        }
+                      </td>
+                      <td>{{ t(c.kind) }}</td>
+                      @for (k of kinds; track k) {
+                        <td>
+                          <button
+                            class="link"
+                            [disabled]="!c.issues[k].length"
+                            (click)="issue(c, k)"
+                          >
+                            {{ n(c.issues[k].length) }}
+                          </button>
+                          <span class="paper track"
+                            ><span
+                              [style.width.%]="(100 * c.issues[k].length) / (r.total || 1)"
+                            ></span
+                          ></span>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="bar">
+              <button class="btn" (click)="inspect(r.duplicates, t('duplicates'))">
+                {{ t('duplicates') }} · {{ r.duplicates.length }} →
+              </button>
+              <span
+                >{{ t('warning') }} · {{ t('invalid') }} &nbsp; {{ t('info') }} ·
+                {{ t('spaces') }}</span
+              >
+            </div>
+          </article>
+        }
+        @if (page === 'clean') {
+          <article>
+            <h2>{{ t('clean') }}</h2>
+            @if (op.value.endsWith('Fill')) {
+              <p>{{ t('imputation') }}</p>
+            }
+            @if (op.value === 'isoDate') {
+              <p>{{ t('isoNote') }}</p>
+            }
+            @if (op.value === 'removeColumn') {
+              <p>{{ t(r.headers.length === 1 ? 'lastColumn' : 'removeNote') }}</p>
+            }
+            @if (op.value === 'convert') {
+              <p>{{ t('convertNote') }}</p>
+            }
+            @if (op.value === 'replace') {
+              <p>{{ t('replaceNote') }}</p>
+            }
+            <div class="fields">
+              <label
+                >{{ t('op')
+                }}<select [formControl]="op">
+                  @for (o of ops; track o) {
+                    <option [value]="o">{{ t(o) }}</option>
+                  }
+                </select></label
+              >
+              @if (needsKey) {
+                <label
+                  >{{ t('column')
+                  }}<select [formControl]="key">
+                    @for (col of r.headers; track col) {
+                      <option [value]="col">{{ col }}</option>
+                    }
+                  </select></label
+                >
+              }
+              @if (op.value === 'rename') {
+                <label>{{ t('newHeader') }}<input [formControl]="value" maxlength="100" /></label>
+              }
+              @if (op.value === 'replace') {
+                <label>{{ t('matchValue') }}<input [formControl]="match" maxlength="4096" /></label>
+              }
+              @if (op.value === 'convert') {
+                <label
+                  >{{ t('targetType')
+                  }}<select [formControl]="targetType">
+                    @for (type of types; track type) {
+                      <option [value]="type">{{ t(type) }}</option>
+                    }
+                  </select></label
+                >
+              }
+              @if (op.value === 'fill' || op.value === 'replace') {
+                <label>{{ t('value') }}<input maxlength="120" [formControl]="value" /></label>
+              }
+              <button class="btn primary" [disabled]="!canPreview" (click)="simulate()">
+                {{ t('simulate') }}
+              </button>
+            </div>
+          </article>
+        }
+        @if (page === 'history' && account.session().csrf; as csrf) {
+          <dl-summaries
+            [csrf]="csrf"
+            [en]="en"
+            [result]="r"
+            [file]="source!"
+            [steps]="steps"
+            [rules]="rules"
+          />
+        }
+        @if (['history', 'clean', 'report'].includes(page)) {
+          <article>
+            <h2>
+              {{ t('history') }}<span class="spacer"></span>
+              @if (log.length) {
+                <button class="btn" (click)="undo()" [disabled]="loading">
+                  <lucide-icon [img]="icons.Undo2" />{{ t('undo') }}
+                </button>
+              }
+            </h2>
+            <p>{{ t('quality') }} · {{ n(original!.score) }} → {{ n(r.score) }}</p>
+            @if (log.length) {
+              <div class="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{{ t('quality') }}</th>
+                      <th>{{ t('original') }}</th>
+                      <th>{{ t('current') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (d of r.dimensions; track $index) {
+                      <tr>
+                        <td>{{ t(dims[$index]) }}</td>
+                        <td>
+                          {{ n(original!.dimensions[$index])
+                          }}{{ original!.dimensions[$index] === null ? '' : '%' }}
+                        </td>
+                        <td>{{ n(d) }}{{ d === null ? '' : '%' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @for (entry of log; track $index) {
+              <details>
+                <summary>
+                  v{{ $index + 2 }} · {{ describeStep(entry.step) }} {{ r.replacements[$index] }} ·
+                  {{ date(entry.time) }} ·
+                  {{ n(entry.score) }}
+                </summary>
+                {{ t('affected') }} ({{ r.history[$index].length }}) ·
+                {{ rowNumbers(r.history[$index]) }}
+              </details>
+            } @empty {
+              <p>{{ t('none') }}</p>
+            }
+          </article>
+        }
+        @if (page === 'report') {
+          @if (detection; as d) {
+            <article>
+              <h2>{{ t('anomalies') }} · {{ d.column }}</h2>
+              <p>
+                {{ t('affected') }} · {{ d.found.length }} / {{ d.used }} · {{ t('excluded') }}
+                {{ d.excluded }}
+              </p>
+              <p>
+                IQR × {{ n(d.factor) }} · |Z| &gt; {{ n(d.z) }} · Isolation Forest
+                {{ n(d.contamination * 100) }}%
+              </p>
+              <p>{{ t('caution') }}</p>
+            </article>
+          }
+          <article>
+            <h2>{{ t('method') }}</h2>
+            <p>{{ t('formulaText') }}</p>
+            <p>{{ t('limits') }}</p>
+          </article>
+        }
+      }
+    </main>
+  </div>
+</div>
+<ng-template #grid let-data="data" let-indices="indices">
+  <div class="scroll" tabindex="0" role="region" [attr.aria-label]="t('preview')">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          @for (col of data.headers; track $index) {
+            <th>{{ col }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (i of indices; track i) {
+          <tr>
+            <td>{{ data.ids[i] + 1 }}</td>
+            @for (v of data.rows[i]; track $index) {
+              <td [title]="v">
+                @if (!v.trim()) {
+                  <b class="badge warn">NULL</b>
+                } @else {
+                  <span
+                    [class.status]="
+                      source?.demo && data === table && data.headers[$index] === 'Status'
+                    "
+                    [class.orange]="v === 'Pendente'"
+                    [class.blue]="v === 'Enviado'"
+                    >{{ v }}</span
+                  >
+                }
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="data.headers.length + 1">{{ t('noRows') }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</ng-template>
+<ng-template #feedback>
+  @if (loading) {
+    <div class="loading" role="status">{{ t('loading') }}</div>
+  }
+  @if (error) {
+    <p role="alert">{{ t(error) }}</p>
+  }
+  @if (notice) {
+    <p role="status">{{ t(notice) }}</p>
+  }
+</ng-template>
+<dialog
+  #modal
+  aria-labelledby="title"
+  (cancel)="$event.preventDefault(); !loading && close()"
+  [class.wide]="preview || candidate"
+>
+  <h2 id="title">
+    {{ t(panel === 'compare' ? 'simulate' : panel) }}<span class="spacer"></span
+    ><button [disabled]="loading" [attr.aria-label]="t('close')" (click)="close()">
+      <lucide-icon [img]="icons.X" />
+    </button>
+  </h2>
+  @if (panel) {
+    <ng-container *ngTemplateOutlet="feedback" />
+  }
+  @if (panel === 'upload') {
+    <input
+      type="file"
+      hidden
+      #file
+      accept=".csv,.xlsx,.json"
+      (change)="select(file.files?.[0]); file.value = ''"
+    />
+    @if (!preview) {
+      <button
+        class="drop"
+        [disabled]="loading"
+        (dragover)="$event.preventDefault()"
+        (drop)="$event.preventDefault(); select($event.dataTransfer?.files?.[0])"
+        (click)="file.click()"
+      >
+        <lucide-icon [img]="icons.CloudUpload" [size]="36" /><strong>{{ t('drag') }}</strong
+        >CSV · XLSX · JSON · 2 MB<span class="btn">{{ t('choose') }}</span>
+      </button>
+      <p>{{ t('privacy') }}</p>
+      <button class="link" [disabled]="loading" (click)="demo()">{{ t('loadDemo') }} →</button>
+    } @else {
+      <p>
+        {{ pending?.name }} · {{ n(preview.total) }} {{ t('rows') }} · {{ preview.headers.length }}
+        {{ t('cols') }}
+      </p>
+      @if (preview.sheets.length) {
+        <label
+          >{{ t('sheet')
+          }}<select #sheetPicker [disabled]="loading" (change)="sheet(sheetPicker.value)">
+            @for (s of preview.sheets; track s) {
+              <option [selected]="s === pending?.sheet">{{ s }}</option>
+            }
+          </select></label
+        >
+      }
+      <ng-container
+        *ngTemplateOutlet="grid; context: { data: preview, indices: indexes(preview) }"
+      />
+      <p>{{ t('privacy') }}</p>
+      <div class="actions">
+        <button class="btn" [disabled]="loading" (click)="open('upload')">
+          {{ t('reset') }}</button><button
+          class="btn primary"
+          [disabled]="loading"
+          (click)="analyze()"
+        >
+          {{ t('run') }}
+        </button>
+      </div>
+    }
+  }
+  @if (panel === 'method') {
+    <p>{{ t('formulaText') }}</p>
+    <p>{{ t('limits') }}</p>
+  }
+  @if (panel === 'help') {
+    <h3>DataLens · Intelligent Data Quality & Analytics Platform</h3>
+    <p>{{ t('steps') }}</p>
+    <p>{{ t('privacy') }}</p>
+    <button class="btn primary" (click)="open('upload')">{{ t('upload') }}</button>
+  }
+  @if (panel === 'export') {
+    <p>{{ t('download') }}</p>
+    <div class="actions">
+      @for (f of ['csv', 'xlsx', 'json', 'original']; track f) {
+        <button class="btn" [disabled]="loading" (click)="export(f)">
+          {{ f === 'original' ? t(f) : f.toUpperCase() }}
+        </button>
+      }
+    </div>
+    <p>{{ t('safe') }}</p>
+    <a routerLink="/report" (click)="close()">{{ t('report') }} · PDF →</a>
+  }
+  @if (candidate; as c) {
+    <p>
+      {{ describeStep(proposed) }}
+      {{ c.replacements[log.length] }}
+    </p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>{{ t('before') }}</th>
+            <th>{{ t('after') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ t('quality') }}</td>
+            <td>{{ n(result!.score) }}</td>
+            <td>{{ n(c.score) }}</td>
+          </tr>
+          @for (f of c.findings; track $index) {
+            <tr>
+              <td>{{ t('violations') }} · {{ describe(f) }}</td>
+              <td>
+                {{
+                  result!.findings[$index].active
+                    ? result!.findings[$index].ids.length
+                    : t('suspended')
+                }}
+              </td>
+              <td>{{ f.active ? f.ids.length : t('suspended') }}</td>
+            </tr>
+          }
+          @for (v of counts(c); track $index) {
+            <tr>
+              <td>{{ t(metrics[$index]) }}</td>
+              <td>{{ n(counts(result!)[$index]) }}</td>
+              <td>{{ n(v) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p>
+      {{ t('affected') }} · {{ n(c.history[log.length].length) }}<br />{{
+        rowNumbers(c.history[log.length].slice(0, 20))
+      }}{{ c.history[log.length].length > 20 ? '…' : '' }}
+    </p>
+    @if (proposed.op === 'removeColumn') {
+      <p class="removal">{{ t('removeNote') }}</p>
+    }
+    @if (!c.history[log.length].length) {
+      <p>{{ t('noChanges') }}</p>
+    }
+    @if (examples.length && proposed.op !== 'rename') {
+      <h3>{{ t('exampleChanges') }}</h3>
+      <div class="scroll">
+        <table class="changes">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{{ t('before') }}</th>
+              <th>{{ t('after') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ex of examples; track ex.id) {
+              <tr>
+                <td>{{ ex.id + 1 }}</td>
+                <td>{{ ex.before || t('blank') }}</td>
+                <td>{{ ex.after === null ? t('deleted') : ex.after || t('blank') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <ng-container *ngTemplateOutlet="grid; context: { data: c, indices: indexes(c) }" />
+    }
+    <div class="actions">
+      <button class="btn" (click)="close()">{{ t('cancel') }}</button><button
+        class="btn primary"
+        [disabled]="!c.history[log.length].length"
+        (click)="apply()"
+      >
+        {{ t(proposed.op === 'removeColumn' ? 'removeColumn' : 'confirm') }}
+      </button>
+    </div>
+  }
+</dialog>
