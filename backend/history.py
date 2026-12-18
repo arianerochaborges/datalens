@@ -58,7 +58,7 @@ def install_history(
             )
             return [dict(r) for r in rows.mappings()]
 
-    @app.post("/api/v1/history/save")
+    @app.post("/api/v1/history/save", response_model=dict)
     def save(body: Save, request: Request):
         with db.begin() as conn:
             uid = require(conn, request)["id"]
